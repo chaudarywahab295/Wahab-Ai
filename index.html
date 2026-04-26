@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wahab Ai</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gemini: {
+                            light: '#f0f4f9',
+                            dark: '#131314',
+                            sidebar: '#1e1f20',
+                            userBubble: '#c2e7ff',
+                            userBubbleDark: '#004a77',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        /* Auto-resizing textarea transition */
+        textarea { resize: none; overflow-y: hidden; }
+        
+        /* Think tag styling for DeepSeek R1 */
+        .think-block {
+            border-left: 3px solid #6b7280;
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+            color: #6b7280;
+            font-style: italic;
+            font-size: 0.9em;
+            background: rgba(107, 114, 128, 0.05);
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+    </style>
+</head>
+<body class="bg-white dark:bg-gemini-dark text-gray-900 dark:text-gray-100 flex flex-col min-h-[100dvh] antialiased selection:bg-blue-200 dark:selection:bg-blue-900">
+
+    <div id="loading" class="fixed inset-0 z-[100] flex items-center justify-center bg-white dark:bg-gemini-dark transition-opacity duration-500">
+        <div class="flex flex-col items-center gap-4">
+            <i class="fa-solid fa-sparkles text-4xl text-blue-500 animate-pulse"></i>
+            <h1 class="text-2xl font-bold tracking-wide">Wahab Ai</h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Loading workspace...</p>
+        </div>
+    </div>
+
+    <div class="flex flex-1 w-full relative h-[100dvh]">
+        
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden backdrop-blur-sm transition-opacity"></div>
+
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-gray-50 dark:bg-gemini-sidebar border-r border-gray-200 dark:border-gray-800 transform -translate-x-full lg:translate-x-0 lg:relative lg:flex flex-col transition-transform duration-300 ease-in-out">
+            
+            <div class="p-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-sparkles text-blue-500"></i> Wahab Ai
+                </h2>
+                <button id="close-sidebar-btn" class="p-2 lg:hidden rounded-full hover:bg-gray-200 dark:hover:bg-gray-700">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="px-4 pb-2">
+                <button id="new-chat-btn" class="w-full flex items-center justify-between bg-white dark:bg-[#282a2c] hover:bg-gray-100 dark:hover:bg-[#333537] text-sm font-medium py-3 px-4 rounded-full border border-gray-200 dark:border-gray-700 transition-colors shadow-sm">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-plus"></i> New chat</span>
+                </button>
+            </div>
+
+            <div id="chat-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                </div>
+
+            <div class="p-4 border-t border-gray-200 dark:border-gray-800 space-y-2">
+                <button id="theme-toggle-btn" class="w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                    <i class="fa-solid fa-moon w-5 text-center"></i> 
+                    <span id="theme-text">Dark Mode</span>
+                </button>
+                <button id="settings-btn" class="w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors">
+                    <i class="fa-solid fa-gear w-5 text-center"></i> Settings
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0 bg-white dark:bg-gemini-dark h-[100dvh]">
+            
+            <header class="flex items-center justify-between p-3 lg:px-6 h-14 shrink-0 bg-white/80 dark:bg-gemini-dark/80 backdrop-blur-md sticky top-0 z-10 border-b border-gray-100 dark:border-gray-800 lg:border-none">
+                <div class="flex items-center gap-3">
+                    <button id="open-sidebar-btn" class="p-2 -ml-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 lg:hidden focus:outline-none">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <h1 id="current-chat-title" class="font-medium text-lg truncate max-w-[200px] sm:max-w-sm">New Chat</h1>
+                </div>
+            </header>
+
+            <div id="messages-container" class="flex-1 overflow-y-auto px-4 py-6 scroll-smooth">
+                <div id="messages-inner" class="max-w-3xl mx-auto flex flex-col gap-6">
+                    <div id="welcome-screen" class="flex flex-col items-center justify-center py-20 text-center opacity-100 transition-opacity">
+                        <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mb-6">
+                            <i class="fa-solid fa-robot text-3xl text-blue-500"></i>
+                        </div>
+                        <h2 class="text-3xl font-semibold mb-2 bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">Hello, I'm Wahab Ai</h2>
+                        <p class="text-gray-500 dark:text-gray-400 max-w-md">How can I help you today? Configure your OpenRouter API key in settings to begin.</p>
+                    </div>
+                    </div>
+            </div>
+
+            <div class="shrink-0 pb-safe">
+                <div class="max-w-3xl mx-auto p-4 pt-0">
+                    <form id="chat-form" class="relative flex items-end gap-2 bg-gemini-light dark:bg-[#1e1f20] p-2 rounded-3xl border border-gray-200 dark:border-gray-700 focus-within:ring-1 focus-within:ring-gray-300 dark:focus-within:ring-gray-600 transition-shadow">
+                        <textarea 
+                            id="message-input" 
+                            rows="1"
+                            class="w-full max-h-[200px] bg-transparent border-none focus:ring-0 resize-none px-4 py-3 min-h-[48px] text-base placeholder-gray-500 dark:placeholder-gray-400 outline-none"
+                            placeholder="Ask Wahab Ai anything..."
+                        ></textarea>
+                        <button type="submit" id="send-btn" disabled class="shrink-0 w-10 h-10 mb-1 mr-1 rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-gray-700 transition-colors">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                    </form>
+                    <div class="text-center mt-2 text-xs text-gray-400">
+                        Wahab Ai can make mistakes. Consider verifying important information.
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gemini-sidebar w-full max-w-md rounded-2xl shadow-xl flex flex-col overflow-hidden transform scale-95 opacity-0 transition-all duration-200" id="settings-content">
+            <div class="p-5 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+                <h3 class="text-lg font-bold">Settings</h3>
+                <button id="close-settings-btn" class="text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="p-5 space-y-4 overflow-y-auto max-h-[70vh]">
+                <div class="space-y-1">
+                    <label class="block text-sm font-medium">OpenRouter API Key <span class="text-red-500">*</span></label>
+                    <input type="password" id="setting-api-key" placeholder="sk-or-v1-..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gemini-dark border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <p class="text-xs text-gray-500">Stored locally in your browser.</p>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-sm font-medium">Model</label>
+                    <input type="text" id="setting-model" placeholder="deepseek/deepseek-r1:free" class="w-full px-3 py-2 bg-gray-50 dark:bg-gemini-dark border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-sm font-medium">System Prompt</label>
+                    <textarea id="setting-system-prompt" rows="3" placeholder="You are Wahab Ai, a helpful assistant..." class="w-full px-3 py-2 bg-gray-50 dark:bg-gemini-dark border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"></textarea>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gemini-sidebar flex justify-end gap-3">
+                <button id="cancel-settings-btn" class="px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">Cancel</button>
+                <button id="save-settings-btn" class="px-4 py-2 rounded-lg text-sm font-medium bg-blue-500 text-white hover:bg-blue-600 transition-colors">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- STATE MANAGEMENT ---
+            const defaultSettings = {
+                apiKey: '',
+                model: 'deepseek/deepseek-r1:free',
+                systemPrompt: 'You are Wahab Ai, an intelligent and helpful AI assistant.',
+                darkMode: true
+            };
+
+            let appState = {
+                settings: { ...defaultSettings },
+                chats: [], // Array of { id, title, messages: [] }
+                currentChatId: null,
+                isGenerating: false,
+                abortController: null
+            };
+
+            // --- DOM ELEMENTS ---
+            const els = {
+                loading: document.getElementById('loading'),
+                html: document.documentElement,
+                sidebar: document.getElementById('sidebar'),
+                sidebarOverlay: document.getElementById('sidebar-overlay'),
+                openSidebarBtn: document.getElementById('open-sidebar-btn'),
+                closeSidebarBtn: document.getElementById('close-sidebar-btn'),
+                newChatBtn: document.getElementById('new-chat-btn'),
+                chatList: document.getElementById('chat-list'),
+                themeToggleBtn: document.getElementById('themeToggleBtn'),
+                themeText: document.getElementById('theme-text'),
+                settingsBtn: document.getElementById('settings-btn'),
+                settingsModal: document.getElementById('settings-modal'),
+                settingsContent: document.getElementById('settings-content'),
+                closeSettingsBtn: document.getElementById('close-settings-btn'),
+                cancelSettingsBtn: document.getElementById('cancel-settings-btn'),
+                saveSettingsBtn: document.getElementById('save-settings-btn'),
+                settingApiKey: document.getElementById('setting-api-key'),
+                settingModel: document.getElementById('setting-model'),
+                settingSystemPrompt: document.getElementById('setting-system-prompt'),
+                currentChatTitle: document.getElementById('current-chat-title'),
+                messagesContainer: document.getElementById('messages-container'),
+                messagesInner: document.getElementById('messages-inner'),
+                welcomeScreen: document.getElementById('welcome-screen'),
+                chatForm: document.getElementById('chat-form'),
+                messageInput: document.getElementById('message-input'),
+                sendBtn: document.getElementById('send-btn'),
+                themeBtnIcon: document.querySelector('#theme-toggle-btn i')
+            };
+
+            // --- INITIALIZATION ---
+            function init() {
+                loadState();
+                applyTheme();
+                renderChatList();
+                
+                if (appState.chats.length === 0) {
+                    createNewChat();
+                } else {
+                    // Load last chat
+                    appState.currentChatId = appState.chats[0].id;
+                    renderCurrentChat();
+                }
+
+                setupEventListeners();
+
+                // Hide loader
+                setTimeout(() => {
+                    els.loading.style.opacity = '0';
+                    setTimeout(() => els.loading.classList.add('hidden'), 500);
+                }, 300);
+            }
+
+            // --- STORAGE ---
+            function loadState() {
+                try {
+                    const savedSettings = localStorage.getItem('wahabAi_settings');
+                    if (savedSettings) appState.settings = { ...appState.settings, ...JSON.parse(savedSettings) };
+                    
+                    const savedChats = localStorage.getItem('wahabAi_chats');
+                    if (savedChats) appState.chats = JSON.parse(savedChats);
+                } catch (e) {
+                    console.error("Failed to parse local storage", e);
+                }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem('wahabAi_settings', JSON.stringify(appState.settings));
+                    localStorage.setItem('wahabAi_chats', JSON.stringify(appState.chats));
+                } catch (e) {
+                    console.error("Failed to save to local storage", e);
+                }
+            }
+
+            // --- THEME ---
+            function applyTheme() {
+                if (appState.settings.darkMode) {
+                    els.html.classList.add('dark');
+                    els.themeText.textContent = 'Light Mode';
+                    els.themeBtnIcon.className = 'fa-solid fa-sun w-5 text-center';
+                } else {
+                    els.html.classList.remove('dark');
+                    els.themeText.textContent = 'Dark Mode';
+                    els.themeBtnIcon.className = 'fa-solid fa-moon w-5 text-center';
+                }
+            }
+
+            function toggleTheme() {
+                appState.settings.darkMode = !appState.settings.darkMode;
+                applyTheme();
+                saveState();
+            }
+
+            // --- UI HANDLERS ---
+            function toggleSidebar(show) {
+                if (show) {
+                    els.sidebar.classList.remove('-translate-x-full');
+                    els.sidebarOverlay.classList.remove('hidden');
+                    setTimeout(() => els.sidebarOverlay.classList.add('opacity-100'), 10);
+                } else {
+                    els.sidebar.classList.add('-translate-x-full');
+                    els.sidebarOverlay.classList.remove('opacity-100');
+                    setTimeout(() => els.sidebarOverlay.classList.add('hidden'), 300);
+                }
+            }
+
+            function openSettings() {
+                els.settingApiKey.value = appState.settings.apiKey;
+                els.settingModel.value = appState.settings.model || defaultSettings.model;
+                els.settingSystemPrompt.value = appState.settings.systemPrompt || defaultSettings.systemPrompt;
+                
+                els.settingsModal.classList.remove('hidden');
+                setTimeout(() => {
+                    els.settingsContent.classList.remove('scale-95', 'opacity-0');
+                    els.settingsContent.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            }
+
+            function closeSettings() {
+                els.settingsContent.classList.remove('scale-100', 'opacity-100');
+                els.settingsContent.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    els.settingsModal.classList.add('hidden');
+                }, 200);
+            }
+
+            function saveSettings() {
+                const newKey = els.settingApiKey.value.trim();
+                appState.settings.apiKey = newKey;
+                appState.settings.model = els.settingModel.value.trim() || defaultSettings.model;
+                appState.settings.systemPrompt = els.settingSystemPrompt.value.trim() || defaultSettings.systemPrompt;
+                saveState();
+                closeSettings();
+            }
+
+            function adjustTextareaHeight() {
+                els.messageInput.style.height = 'auto';
+                els.messageInput.style.height = Math.min(els.messageInput.scrollHeight, 200) + 'px';
+                els.sendBtn.disabled = els.messageInput.value.trim() === '';
+            }
+
+            function scrollToBottom() {
+                els.messagesContainer.scrollTo({
+                    top: els.messagesContainer.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
+
+            // --- MARKDOWN & PURIFY ---
+            // Configure Marked to handle DeepSeek `<think>` tags gracefully
+            function renderMarkdownSafe(text) {
+                if (!text) return '';
+                
+                // Pre-process <think> tags for DeepSeek R1 models
+                let processedText = text
+                    .replace(/<think>/g, '\n\n<div class="think-block"><strong>🤔 Thinking Process</strong><br>')
+                    .replace(/<\/think>/g, '</div>\n\n');
+
+                const rawHtml = marked.parse(processedText);
+                
+                // Sanitize, but allow our custom think-block classes
+                return DOMPurify.sanitize(rawHtml, {
+                    ALLOWED_TAGS: ['p','b','i','em','strong','a','ul','ol','li','code','pre','br','div','span','h1','h2','h3','h4','h5','h6','table','thead','tbody','tr','th','td','blockquote'],
+                    ALLOWED_ATTR: ['href','class','target','rel']
+                });
+            }
+
+            // --- CHAT LOGIC ---
+            function createNewChat() {
+                if (appState.isGenerating) return;
+                
+                const newChat = {
+                    id: Date.now().toString(),
+                    title: 'New Chat',
+                    messages: []
+                };
+                
+                appState.chats.unshift(ne
